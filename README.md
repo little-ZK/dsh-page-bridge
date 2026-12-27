@@ -39,7 +39,7 @@ dsh-page-bridge/
 ├─ package.json            DSH 插件包（dsh.bundle.patch 指向 cordis.patch.yml）
 ├─ cordis.patch.yml        插件注册（port: 8765）
 ├─ lib/
-│  ├─ index.js             插件入口：注册 8 个工具
+│  ├─ index.js             插件入口：注册 10 个工具
 │  ├─ bridge.js            HTTP+WS 服务、任务、预算、去重
 │  ├─ ws.js                零依赖 WebSocket 服务端（RFC6455）
 │  └─ format.js            面向模型的文本渲染
@@ -61,13 +61,32 @@ dsh-page-bridge/
 
 ## 安装
 
+> 下面用 **`<解压目录>`** 指你把这个项目放在哪，例如 `C:\Tools\dsh-page-bridge`（路径**不要含空格**更稳）。
+> 这个目录需要可写：插件会把 `token.txt`、任务快照写到 `<解压目录>\data\`。
+
+### 0. 获取代码
+
+- **方式 A（推荐）**：到 [Releases](../../releases) 下载 `dsh-page-bridge-<版本>.zip`，解压到任意目录，例如 `<解压目录>`。解压后该目录里应直接看到 `install.ps1`、`extension\`、`lib\`。
+- **方式 B**：`git clone https://github.com/little-ZK/dsh-page-bridge.git <解压目录>`
+
 ### 1. DSH 插件
 
+在 PowerShell 里进入 `<解压目录>`，运行：
+
 ```powershell
-pwsh -File D:\DSH-Desktop\workspace\dsh-page-bridge\install.ps1
+cd <解压目录>
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会把 `dsh-page-bridge` 加入 profile 的 `dependencies`（`link:` 到本目录）和 `dsh.profile.bundles`，并在 `node_modules` 下建 junction；原 package.json 会备份成 `package.json.bak-pagebridge-<时间>`。
+脚本会自动探测 profile，顺序为：`-ProfileDir` 参数 → 环境变量 `DSH_PROFILE_DIR` → `$env:DSH_HOME\profiles\desktop` → `%USERPROFILE%\.dsh\profiles\desktop` → `profiles` 目录下唯一的 profile。
+
+探测不到（或有多个 profile）时手动指定：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -ProfileDir "C:\Users\你\.dsh\profiles\desktop"
+```
+
+脚本做的事：把**你当前的解压目录**以 `link:` 方式写进 profile 的 `dependencies`，加入 `dsh.profile.bundles`，并在 `profile\node_modules` 下建一个指向解压目录的 junction；原 `package.json` 会备份成 `package.json.bak-pagebridge-<时间>`。
 
 **然后完全退出并重启 DSH Desktop。**
 
@@ -77,21 +96,23 @@ pwsh -File D:\DSH-Desktop\workspace\dsh-page-bridge\install.ps1
 curl http://127.0.0.1:8765/health
 ```
 
-返回 `{"ok":true,...}` 即插件已起。
+返回 `{"ok":true,...}` 即插件已起。卸载：`.\install.ps1 -Uninstall`，再重启。
 
-卸载：`pwsh -File install.ps1 -Uninstall`，再重启。
+> 装完可以把 `<解压目录>` 挪到别处会用不了：`link:` 与 junction 都指向当时那个路径；换目录就重新跑一次 `install.ps1`。
 
 ### 2. 浏览器扩展（Chrome / Edge）
 
 1. 打开 `chrome://extensions`（Edge 是 `edge://extensions`）
 2. 打开「开发者模式」→「加载已解压的扩展程序」
-3. 选 `D:\DSH-Desktop\workspace\dsh-page-bridge\extension`
+3. 选 `<解压目录>\extension`
 
 ### 3. 配对
 
-1. 打开 `dsh-page-bridge\data\token.txt`（首次启动插件后生成）复制 token
+1. 打开 `<解压目录>\data\token.txt`（首次启动插件后生成）复制 token
 2. 点扩展图标 → 粘贴 Token → 「保存并连接」
 3. 状态变绿：已连接（同站自动点击/翻页，跨域与写操作弹窗确认）
+
+> 换了解压目录或删了 `data\`，token 会重新生成，回扩展里重新粘贴即可。
 
 ---
 
@@ -184,20 +205,21 @@ GET  /pages/latest     Header: x-dsh-token: <token>
 
 `cordis.patch.yml` 里可改 `port`（默认 8765）。换端口后扩展里连接地址也改成 `ws://127.0.0.1:<port>/extension`。
 
-数据目录默认 `dsh-page-bridge/data/`（`token.txt`、`tasks/<id>.json`、`last-task.json`）。
+数据目录默认 `<解压目录>\data\`（`token.txt`、`tasks/<id>.json`、`last-task.json`）。
 
 ## 自测
 
 ```powershell
+cd <解压目录>
 node tools/test-bridge.mjs   # 起真实 HTTP+WS，用假扩展跑完整任务流
-node tools/test-plugin.mjs   # 假 ctx 调插件入口，确认 8 个工具都注册
+node tools/test-plugin.mjs   # 假 ctx 调插件入口，确认 10 个工具都注册
 ```
 
-`tools/fixture.html` 用 headless Chrome 打开可验证 content.js 的提取与确认逻辑：
+`tools/fixture.html` 用 headless Chrome 打开可验证 content.js 的提取与确认逻辑（把路径换成你的解压目录，正斜杠）：
 
 ```powershell
 & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-sandbox --allow-file-access-from-files `
-  --virtual-time-budget=6000 --dump-dom "file:///D:/DSH-Desktop/workspace/dsh-page-bridge/tools/fixture.html"
+  --virtual-time-budget=6000 --dump-dom "file:///C:/Tools/dsh-page-bridge/tools/fixture.html"
 ```
 
 ## 排障

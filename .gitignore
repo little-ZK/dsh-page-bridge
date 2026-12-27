@@ -11,3 +11,5 @@ Thumbs.db
 
 # 预览生成物（保留 .png，不保留带桩脚本的临时页）
 tools/preview/*.preview.html
+tools/preview/
+dist/
