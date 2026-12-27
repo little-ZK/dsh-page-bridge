@@ -66,7 +66,7 @@ dsh-page-bridge/
 
 ### 0. 获取代码
 
-- **方式 A（推荐）**：到 [Releases](../../releases) 下载 `dsh-page-bridge-<版本>.zip`，解压到任意目录，例如 `<解压目录>`。解压后该目录里应直接看到 `install.ps1`、`extension\`、`lib\`。
+- **方式 A（推荐）**：到 [Releases](https://github.com/little-ZK/dsh-page-bridge/releases) 下载 `dsh-page-bridge-<版本>.zip`，解压到任意目录，例如 `<解压目录>`。解压后该目录里应直接看到 `install.ps1`、`extension\`、`lib\`。
 - **方式 B**：`git clone https://github.com/little-ZK/dsh-page-bridge.git <解压目录>`
 
 ### 1. DSH 插件
