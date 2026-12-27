@@ -106,114 +106,40 @@ dsh-page-bridge/
 
 ## 安装
 
-> 下面用 **`<解压目录>`** 指你把这个项目放在哪，例如 `C:\Tools\dsh-page-bridge`（路径**不要含空格**更稳）。
-> 这个目录需要可写：插件会把 `token.txt`、任务快照写到 `<解压目录>\data\`。
+1. **下载**：到 [Releases](https://github.com/little-ZK/dsh-page-bridge/releases) 下载 zip，解压到任意目录（路径别带空格），例如 `C:\Tools\dsh-page-bridge`。
+2. **装 DSH 插件**：在该目录打开 PowerShell：
 
-### 0. 获取代码
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
 
-- **方式 A（推荐）**：到 [Releases](https://github.com/little-ZK/dsh-page-bridge/releases) 下载 `dsh-page-bridge-<版本>.zip`，解压到任意目录，例如 `<解压目录>`。解压后该目录里应直接看到 `install.ps1`、`extension\`、`lib\`。
-- **方式 B**：`git clone https://github.com/little-ZK/dsh-page-bridge.git <解压目录>`
+   脚本会自动找 DSH profile；找不到就加 `-ProfileDir "…\profiles\desktop"`（先 `-DryRun` 可看探测结果）。跑完**完全退出并重启 DSH Desktop**。
+3. **装扩展**：`chrome://extensions` → 开发者模式 → 加载已解压的扩展程序 → 选 `<解压目录>\extension`。
+4. **配对**：打开 `<解压目录>\data\token.txt` 复制 token → 点扩展图标粘贴 → 保存并连接。
 
-### 1. DSH 插件
+自检：`curl http://127.0.0.1:8765/health` 返回 `ok` 即插件已起。卸载：`.\install.ps1 -Uninstall` 后重启。
 
-在 PowerShell 里进入 `<解压目录>`，运行：
-
-```powershell
-cd <解压目录>
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-脚本会自动探测 profile，顺序为：
-
-1. `-ProfileDir` 参数
-2. 环境变量 `DSH_PROFILE_DIR`
-3. DSH Desktop 自己的配置：`%APPDATA%\DSH Desktop\data-directory\state.json` 的 `activeHome` + `profile-selection\state.json` 的 `active`
-4. `$env:DSH_HOME\profiles\desktop` → `%USERPROFILE%\.dsh\profiles\desktop`
-5. `profiles` 目录下唯一的那一个 profile
-
-可以先看看探测结果（不改任何东西）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -DryRun
-```
-
-探测不到（或有多个 profile）时手动指定：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -ProfileDir "C:\Users\你\.dsh\profiles\desktop"
-```
-
-脚本做的事：把**你当前的解压目录**以 `link:` 方式写进 profile 的 `dependencies`，加入 `dsh.profile.bundles`，并在 `profile\node_modules` 下建一个指向解压目录的 junction；原 `package.json` 会备份成 `package.json.bak-pagebridge-<时间>`。
-
-**然后完全退出并重启 DSH Desktop。**
-
-重启后检查：
-
-```powershell
-curl http://127.0.0.1:8765/health
-```
-
-返回 `{"ok":true,...}` 即插件已起。卸载：`.\install.ps1 -Uninstall`，再重启。
-
-> 装完可以把 `<解压目录>` 挪到别处会用不了：`link:` 与 junction 都指向当时那个路径；换目录就重新跑一次 `install.ps1`。
-
-### 2. 浏览器扩展（Chrome / Edge）
-
-1. 打开 `chrome://extensions`（Edge 是 `edge://extensions`）
-2. 打开「开发者模式」→「加载已解压的扩展程序」
-3. 选 `<解压目录>\extension`
-
-### 3. 配对
-
-1. 打开 `<解压目录>\data\token.txt`（首次启动插件后生成）复制 token
-2. 点扩展图标 → 粘贴 Token → 「保存并连接」
-3. 状态变绿：已连接（同站自动点击/翻页，跨域与写操作弹窗确认）
-
-> 换了解压目录或删了 `data\`，token 会重新生成，回扩展里重新粘贴即可。
+> 换解压目录或删了 `data\`，token 会重新生成；移动目录后要重跑一次 `install.ps1`。
 
 ---
 
 ## 更新
 
-扩展弹窗最下面显示当前版本号，旁边是「检查更新」按钮：
-
-1. 点「检查更新」→ 扩展经本地桥读取 GitHub 仓库 `main` 分支的 `package.json` 版本
-2. 有新版本 → 桥下载仓库最新 zip，覆盖 `<解压目录>` 里的文件（**保留 `data/`**，token 与任务快照不丢）
-3. 扩展自动重载（`chrome.runtime.reload()`）到新版本
-4. 插件本体（`lib/`）的改动要**重启 DSH Desktop** 后才生效
-
-更新失败时按钮下方会直接显示原因（没联网、GitHub 访问不通、超时等），不会破坏旧文件。
-
-手动更新也可以：重新下载 Release 的 zip 解压覆盖（保留 `data/`），或 `git pull` 后重启 DSH 并在 `chrome://extensions` 点重载。
+扩展弹窗底部有版本号和「检查更新」：点它 → 桥从 GitHub `main` 拉最新文件覆盖解压目录（**保留 `data/`**，token 不丢）→ 扩展自动重载。`lib/` 的改动需重启 DSH 生效。失败会在按钮下方显示原因，不会破坏旧文件。
 
 ---
 
-## 使用流程
+## 使用
 
-1. 在 DSH 里布置任务（例：去某站查 A、B、C 三款产品的参数与价格）
-2. DSH 发现要登录 → 让用户在浏览器登录并打开入口页
-3. 用户点扩展图标 → **「抓取当前页面并交给 DSH」**
-4. 用户回到 DSH 说一句「我交给你了 / 读这一页」（模型会调 `browser_bridge_status` → `browser_task_start`）
-5. DSH 用 `browser_task_open` 打开同站链接（每次最多 3 个，后台标签页），用 `browser_task_act` 翻页/滚动/点击
-6. `browser_task_finish` 收口 → 模型在对话里给出汇总 + 来源 URL
-7. 继续对话，布置下一轮
+1. 在 DSH 布置任务；要登录时，你在浏览器登录并打开入口页。
+2. 点扩展图标 →「抓取当前页面并交给 DSH」→ 回 DSH 说一句「读这一页」。
+3. DSH 自己开同站链接（每轮最多 3 个标签页）、翻页/滚动/点击、汇总，结果回到对话里。
 
-跨域链接、以及任何被判为写操作的点击（提交/保存/删除/支付/登录…）会弹出一个独立确认小窗：**允许一次 / 拒绝**。拒绝则该步失败，任务继续。
+**AI 主动要信息**：扩展弹窗「DSH 需要你提供的信息」出现 ⏳ 卡片 → 你打开对应页面 → 点「拉取当前页面信息」→ 回 DSH 说一声，模型只按需求字段整理（剔除导航 / 广告 / 页脚）。
 
-### 信息需求：AI 主动要信息
+跨域跳转和写操作（提交/保存/删除/支付/登录…）会弹确认小窗：允许一次 / 拒绝。
 
-当模型需要你在某个已登录页面上提供信息时，会调 `browser_request_info`：
-
-1. 扩展弹窗的「DSH 需要你提供的信息」分区出现一条 ⏳ 需求卡片（标题 / 站点 / 需要字段）
-2. 你在浏览器打开对应页面（保持登录）
-3. 点卡片上的 **「拉取当前页面信息」** → 当前页与该需求绑定并回传，卡片变 ✅
-4. 回到 DSH 说一声，模型调 `browser_get_info`，只按需求字段整理输出，剔除导航 / 广告 / 页脚
-
-需求状态存在桥里，扩展重连后会自动同步（弹窗徽标显示待办数量）。
-
-### 对话提示语（可直接用）
-
-> 我需要你去 XXX 网站查 XXX。我已在浏览器登录并打开了入口页，点过扩展的「抓取当前页面并交给 DSH」了，你开始读吧。
+> 提示语：我需要你去 XXX 网站查 XXX。我已在浏览器登录并打开了入口页，点过扩展的「抓取当前页面并交给 DSH」了，你开始读吧。
 
 ---
 
