@@ -7,8 +7,11 @@
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 
   profile 自动探测顺序：
-    -ProfileDir 参数 → 环境变量 DSH_PROFILE_DIR → $env:DSH_HOME\profiles\desktop
-    → %USERPROFILE%\.dsh\profiles\desktop → %USERPROFILE%\.dsh\profiles 下唯一的 profile
+    -ProfileDir 参数 → 环境变量 DSH_PROFILE_DIR
+    → DSH Desktop 自己的配置（%APPDATA%\DSH Desktop\data-directory\state.json 的 activeHome
+       + profile-selection\state.json 的 active）
+    → $env:DSH_HOME\profiles\desktop → %USERPROFILE%\.dsh\profiles\desktop
+    → profiles 目录下唯一的 profile
 
   做的事：把本目录（解压到哪都行）以 link: 方式挂进 profile 的 dependencies，
   加入 dsh.profile.bundles，并在 profile\node_modules 下建 junction。
@@ -16,17 +19,38 @@
 #>
 param(
   [switch]$Uninstall,
+  [switch]$DryRun,
   [string]$ProfileDir
 )
 $ErrorActionPreference = 'Stop'
 
 $pluginDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+function Get-DesktopProfileDir {
+  if (-not $env:APPDATA) { return $null }
+  $base = Join-Path $env:APPDATA 'DSH Desktop'
+  $stateFile = Join-Path (Join-Path $base 'data-directory') 'state.json'
+  if (-not (Test-Path $stateFile)) { return $null }
+  try { $st = Get-Content $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $null }
+  if (-not $st.activeHome) { return $null }
+  $prof = 'desktop'
+  $selFile = Join-Path (Join-Path $base 'profile-selection') 'state.json'
+  if (Test-Path $selFile) {
+    try { $sel = Get-Content $selFile -Raw -Encoding UTF8 | ConvertFrom-Json; if ($sel.active) { $prof = $sel.active } } catch {}
+  }
+  $p = Join-Path (Join-Path $st.activeHome 'profiles') $prof
+  if (Test-Path (Join-Path $p 'package.json')) { return $p }
+  return $null
+}
+
 function Find-ProfileDir {
   param([string]$explicit)
 
   if ($explicit) { return $explicit }
   if ($env:DSH_PROFILE_DIR) { return $env:DSH_PROFILE_DIR }
+
+  $desktop = Get-DesktopProfileDir
+  if ($desktop) { return $desktop }
 
   $homes = @()
   if ($env:DSH_HOME) { $homes += $env:DSH_HOME }
@@ -73,6 +97,7 @@ if (-not $ProfileDir) {
   exit 1
 }
 if (-not (Test-Path $ProfileDir)) { throw "profile 目录不存在：$ProfileDir" }
+if ($DryRun) { Write-Host "detected profile: $ProfileDir"; exit 0 }
 
 $pkgPath = Join-Path $ProfileDir 'package.json'
 if (-not (Test-Path $pkgPath)) { throw "找不到 package.json：$pkgPath（确认 -ProfileDir 指向正确的 profile 目录）" }

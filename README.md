@@ -78,7 +78,19 @@ cd <解压目录>
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会自动探测 profile，顺序为：`-ProfileDir` 参数 → 环境变量 `DSH_PROFILE_DIR` → `$env:DSH_HOME\profiles\desktop` → `%USERPROFILE%\.dsh\profiles\desktop` → `profiles` 目录下唯一的 profile。
+脚本会自动探测 profile，顺序为：
+
+1. `-ProfileDir` 参数
+2. 环境变量 `DSH_PROFILE_DIR`
+3. DSH Desktop 自己的配置：`%APPDATA%\DSH Desktop\data-directory\state.json` 的 `activeHome` + `profile-selection\state.json` 的 `active`
+4. `$env:DSH_HOME\profiles\desktop` → `%USERPROFILE%\.dsh\profiles\desktop`
+5. `profiles` 目录下唯一的那一个 profile
+
+可以先看看探测结果（不改任何东西）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -DryRun
+```
 
 探测不到（或有多个 profile）时手动指定：
 
