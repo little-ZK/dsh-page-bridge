@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>测试列表页</title></head>
+<body>
+  <main>
+    <h1>供应商列表</h1>
+    <p>这是用于自测的页面正文，包含一些中文内容。</p>
+    <table>
+      <tr><th>名称</th><th>价格</th></tr>
+      <tr><td>甲</td><td>100</td></tr>
+      <tr><td>乙</td><td>200</td></tr>
+    </table>
+    <a href="/detail/1">详情一</a>
+    <a href="https://other.example.com/x">外部链接</a>
+    <button>下一页</button>
+    <button>提交</button>
+    <input name="q" placeholder="搜索" />
+    <input type="password" name="pwd" value="secret" />
+  </main>
+
+  <script>
+    // 模拟扩展的 chrome.runtime 桥，把 content.js 的回包写到页面属性里
+    window.chrome = { runtime: { onMessage: { addListener(fn) { window.__pbListener = fn; } } } };
+  </script>
+  <script src="../extension/content.js"></script>
+  <script>
+    (function () {
+      const done = {};
+      const call = (msg) => new Promise((resolve) => window.__pbListener(msg, {}, resolve));
+      (async () => {
+        done.extract = await call({ __dsh: true, op: 'extract' });
+        done.preflightWrite = await call({ __dsh: true, op: 'act', cmd: { action: 'click', i: 2, preflight: true } });
+        done.preflightNext = await call({ __dsh: true, op: 'act', cmd: { action: 'next', preflight: true } });
+        done.doSomething = await call({ __dsh: true, op: 'act', cmd: { action: 'click', i: 1, force: true } });
+        document.body.setAttribute('data-pb-result', JSON.stringify(done));
+      })();
+    })();
+  </script>
+</body>
+</html>

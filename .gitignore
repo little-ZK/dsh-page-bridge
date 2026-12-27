@@ -1,0 +1,13 @@
+# 运行期数据（含 token、任务快照，绝不入库）
+data/
+*.token
+token.txt
+
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# 预览生成物（保留 .png，不保留带桩脚本的临时页）
+tools/preview/*.preview.html

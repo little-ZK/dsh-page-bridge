@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>DSH Page Bridge</title>
+  <style>
+    :root { color-scheme: dark; --ink: #eaf2ff; --muted: rgba(234,242,255,.62); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      width: 360px; padding: 14px 14px 16px; color: var(--ink);
+      font: 13px/1.5 system-ui, "Microsoft YaHei", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(120% 80% at 0% 0%, #2f4fd8 0%, transparent 55%),
+        radial-gradient(110% 80% at 100% 100%, #6b3fe0 0%, transparent 55%),
+        linear-gradient(165deg, #0a1020 0%, #111a30 55%, #0a0f1c 100%);
+      position: relative; overflow-x: hidden; min-height: 120px;
+    }
+    /* 背景光斑：给玻璃层一点可模糊的层次 */
+    body::before, body::after {
+      content: ""; position: fixed; z-index: 0; pointer-events: none; border-radius: 50%;
+      filter: blur(46px); opacity: .55;
+    }
+    body::before { width: 190px; height: 190px; left: -60px; top: -70px; background: #4d8dff; animation: float1 14s ease-in-out infinite alternate; }
+    body::after { width: 210px; height: 210px; right: -80px; bottom: -90px; background: #8a5cff; animation: float2 16s ease-in-out infinite alternate; }
+    @keyframes float1 { to { transform: translate(30px, 40px) scale(1.08); } }
+    @keyframes float2 { to { transform: translate(-26px, -34px) scale(1.05); } }
+    @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
+
+    .glass {
+      position: relative; z-index: 1;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 14px;
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      box-shadow: 0 12px 32px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    header { display: flex; align-items: center; gap: 9px; padding: 11px 12px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #6b7688; flex: none;
+      box-shadow: 0 0 0 3px rgba(255,255,255,.07);
+      transition: background .25s, box-shadow .25s;
+    }
+    .dot.ok { background: #37e2a0; box-shadow: 0 0 12px rgba(55,226,160,.9), 0 0 0 3px rgba(55,226,160,.16); }
+    .dot.bad { background: #ff6b81; box-shadow: 0 0 12px rgba(255,107,129,.85), 0 0 0 3px rgba(255,107,129,.16); }
+    .brand { font-size: 14px; font-weight: 650; letter-spacing: .2px; }
+    .brand small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+
+    section.card { margin-top: 10px; padding: 12px; }
+
+    label { display: block; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+    label:first-of-type { margin-top: 0; }
+    input {
+      width: 100%; margin-top: 4px; padding: 8px 10px; font-size: 12px;
+      color: var(--ink); background: rgba(6,12,26,.5);
+      border: 1px solid rgba(255,255,255,.14); border-radius: 10px; outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    input::placeholder { color: rgba(234,242,255,.35); }
+    input:focus {
+      border-color: rgba(122,168,255,.8);
+      box-shadow: 0 0 0 3px rgba(90,140,255,.22);
+      background: rgba(6,12,26,.68);
+    }
+
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row .btn { flex: 1; }
+
+    .btn {
+      appearance: none; width: 100%; padding: 9px 10px; margin-top: 8px;
+      font-size: 12.5px; font-weight: 500; color: var(--ink); cursor: pointer;
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.17); border-radius: 11px;
+      backdrop-filter: blur(12px);
+      transition: transform .12s ease, background .2s, border-color .2s, box-shadow .2s;
+    }
+    .btn:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.3); }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(68,140,255,.62), rgba(124,92,255,.62));
+      border-color: rgba(255,255,255,.32);
+      box-shadow: 0 10px 26px rgba(60,110,255,.35), inset 0 1px 0 rgba(255,255,255,.35);
+      font-weight: 650; font-size: 13px; padding: 11px 10px;
+    }
+    .btn.primary:hover { background: linear-gradient(135deg, rgba(84,154,255,.75), rgba(140,108,255,.75)); }
+
+    .sec-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; font-weight: 650; letter-spacing: .3px; color: rgba(234,242,255,.82);
+    }
+    .sec-title span::before {
+      content: ""; display: inline-block; width: 3px; height: 11px; margin-right: 7px; border-radius: 2px;
+      background: linear-gradient(180deg, #6db2ff, #a07bff); vertical-align: -1px;
+    }
+    .badge {
+      font-size: 10.5px; font-weight: 500; color: rgba(234,242,255,.6);
+      border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 2px 8px;
+    }
+
+    .req {
+      margin-top: 8px; padding: 10px; border-radius: 12px; font-size: 12px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.13);
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+      transition: border-color .2s, background .2s;
+    }
+    .req:hover { border-color: rgba(255,255,255,.24); background: rgba(255,255,255,.085); }
+    .req .t { font-weight: 600; letter-spacing: .1px; }
+    .req .meta { color: var(--muted); margin-top: 4px; line-height: 1.55; word-break: break-word; }
+    .req .btn { padding: 7px 9px; font-size: 12px; margin-top: 8px; }
+    .req.done { opacity: .55; }
+    .req.done .t { font-weight: 500; }
+
+    #status, #result {
+      margin-top: 10px; padding: 10px 12px; font-size: 11.5px; line-height: 1.6;
+      color: rgba(234,242,255,.8); white-space: pre-wrap; word-break: break-word;
+      border-radius: 12px;
+      background: rgba(255,255,255,.055);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(14px);
+    }
+    #status:empty, #result:empty { display: none; }
+
+    footer {
+      position: relative; z-index: 1; display: flex; justify-content: center; gap: 6px;
+      margin-top: 11px; font-size: 10.5px; color: rgba(234,242,255,.42);
+    }
+    footer i { width: 1px; height: 9px; background: rgba(255,255,255,.2); display: inline-block; align-self: center; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+  </style>
+</head>
+<body>
+  <header class="glass">
+    <span id="dot" class="dot"></span>
+    <div class="brand">DSH Page Bridge
+      <small>已登录页面 · 只读采集 · 结果回传 DSH</small>
+    </div>
+  </header>
+
+  <section class="glass card">
+    <label>连接地址
+      <input id="wsUrl" placeholder="ws://127.0.0.1:8765/extension" />
+    </label>
+    <label>连接 Token
+      <input id="token" type="password" placeholder="留空则沿用已保存的 token" />
+    </label>
+    <div class="hint">Token 在 DSH 工作区的 dsh-page-bridge\data\token.txt</div>
+    <div class="row">
+      <button id="saveBtn" class="btn">保存并连接</button>
+      <button id="reconnectBtn" class="btn">重新连接</button>
+    </div>
+  </section>
+
+  <button id="captureBtn" class="btn primary">抓取当前页面并交给 DSH</button>
+
+  <section class="glass card">
+    <div class="sec-title"><span>DSH 需要你提供的信息</span><span class="badge">待办</span></div>
+    <div id="reqList"><div class="hint">读取中…</div></div>
+  </section>
+
+  <div id="status"></div>
+  <div id="result"></div>
+
+  <footer>同站自动翻页 <i></i> 跨域需确认 <i></i> 写操作需确认</footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

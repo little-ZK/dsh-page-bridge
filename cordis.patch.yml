@@ -1,0 +1,6 @@
+# dsh-page-bridge bundle patch
+- insert:
+    - id: dsh-page-bridge
+      name: dsh-page-bridge
+      config:
+        port: 8765
