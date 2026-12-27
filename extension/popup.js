@@ -129,6 +129,37 @@ async function loadRequests() {
   }
 }
 
+$('ver').textContent = 'v' + chrome.runtime.getManifest().version;
+
+$('updateBtn').addEventListener('click', async () => {
+  const btn = $('updateBtn');
+  const msg = $('updateMsg');
+  btn.disabled = true;
+  btn.textContent = '检查中…';
+  msg.textContent = '正在从 GitHub 检查版本…';
+  try {
+    const r = await send({ kind: 'update' });
+    if (!r || !r.ok) {
+      msg.textContent = '更新失败：' + ((r && r.error) || '未知错误');
+      btn.disabled = false;
+      btn.textContent = '检查更新';
+      return;
+    }
+    if (!r.updated) {
+      msg.textContent = '已是最新版本 v' + (r.version || chrome.runtime.getManifest().version);
+      btn.disabled = false;
+      btn.textContent = '检查更新';
+      return;
+    }
+    msg.textContent = '已更新 v' + r.from + ' → v' + r.to + '（' + r.files + ' 个文件），正在重载扩展…';
+    setTimeout(() => { chrome.runtime.reload(); }, 900);
+  } catch (e) {
+    msg.textContent = '更新失败：' + String(e && e.message || e);
+    btn.disabled = false;
+    btn.textContent = '检查更新';
+  }
+});
+
 refresh();
 loadRequests();
 setInterval(loadRequests, 2000);

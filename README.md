@@ -10,9 +10,9 @@
 
 ## 界面
 
-| 扩展弹窗 | 确认小窗 |
-|---|---|
-| ![popup](docs/screenshots/popup.png) | ![confirm](docs/screenshots/confirm.png) |
+| 扩展弹窗（已连接 / 有待办） | 扩展弹窗（未配置） | 确认小窗 |
+|---|---|---|
+| <img src="docs/screenshots/popup.png" width="220" alt="popup"> | <img src="docs/screenshots/popup-unconfigured.png" width="220" alt="popup unconfigured"> | <img src="docs/screenshots/confirm.png" width="220" alt="confirm"> |
 
 ---
 
@@ -130,6 +130,21 @@ curl http://127.0.0.1:8765/health
 
 ---
 
+## 更新
+
+扩展弹窗最下面显示当前版本号，旁边是「检查更新」按钮：
+
+1. 点「检查更新」→ 扩展经本地桥读取 GitHub 仓库 `main` 分支的 `package.json` 版本
+2. 有新版本 → 桥下载仓库最新 zip，覆盖 `<解压目录>` 里的文件（**保留 `data/`**，token 与任务快照不丢）
+3. 扩展自动重载（`chrome.runtime.reload()`）到新版本
+4. 插件本体（`lib/`）的改动要**重启 DSH Desktop** 后才生效
+
+更新失败时按钮下方会直接显示原因（没联网、GitHub 访问不通、超时等），不会破坏旧文件。
+
+手动更新也可以：重新下载 Release 的 zip 解压覆盖（保留 `data/`），或 `git pull` 后重启 DSH 并在 `chrome://extensions` 点重载。
+
+---
+
 ## 使用流程
 
 1. 在 DSH 里布置任务（例：去某站查 A、B、C 三款产品的参数与价格）
@@ -227,6 +242,7 @@ GET  /pages/latest     Header: x-dsh-token: <token>
 cd <解压目录>
 node tools/test-bridge.mjs   # 起真实 HTTP+WS，用假扩展跑完整任务流
 node tools/test-plugin.mjs   # 假 ctx 调插件入口，确认 10 个工具都注册
+node tools/test-update.mjs   # 自更新：拉远端版本、下载 zip 覆盖临时副本（需联网）
 ```
 
 `tools/fixture.html` 用 headless Chrome 打开可验证 content.js 的提取与确认逻辑（把路径换成你的解压目录，正斜杠）：

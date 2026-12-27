@@ -5,6 +5,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws = null;
 let reconnectTimer = null;
 let backoff = 1000;
+let updateWaiter = null; // { id, resolve }
 const pendingConfirms = new Map(); // id -> { resolve, title, detail, allowLabel, denyLabel, windowId }
 
 // ─────────────────────────── config / connection ───────────────────────────
@@ -35,6 +36,13 @@ async function connect() {
     try { msg = JSON.parse(ev.data); } catch { return; }
     if (msg && msg.type === 'request') runRequest(msg.requestId, msg.action, msg.payload || {});
     else if (msg && msg.type === 'requests') storeRequests(msg.requests || []);
+    else if (msg && msg.type === 'update_result') {
+      if (updateWaiter && updateWaiter.id === msg.requestId) {
+        const w = updateWaiter;
+        updateWaiter = null;
+        w.resolve(msg);
+      }
+    }
   };
   ws.onclose = () => { ws = null; setBadge('!'); scheduleReconnect(); };
   ws.onerror = () => { try { if (ws) ws.close(); } catch {} };
@@ -259,6 +267,24 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     switch (msg.kind) {
       case 'capture_handoff': return captureHandoff();
       case 'fulfill_request': return fulfillRequest(msg.requestId);
+      case 'update': {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          return { ok: false, error: '未连接 DSH 桥接：请先启动 DSH 并点「重新连接」' };
+        }
+        const id = crypto.randomUUID();
+        const result = await new Promise((resolve) => {
+          updateWaiter = { id, resolve };
+          try { ws.send(JSON.stringify({ type: 'update', requestId: id })); }
+          catch (e) { updateWaiter = null; resolve({ ok: false, error: String(e && e.message || e) }); return; }
+          setTimeout(() => {
+            if (updateWaiter && updateWaiter.id === id) {
+              updateWaiter = null;
+              resolve({ ok: false, error: '等待更新超时（60 秒）' });
+            }
+          }, 60000);
+        });
+        return result;
+      }
       case 'requests': {
         const { requests } = await chrome.storage.local.get({ requests: [] });
         return { ok: true, requests };

@@ -1,6 +1,6 @@
 {
   "name": "dsh-page-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "把已登录的浏览器页面交给 DSH：扩展抓取 + 本地只读任务桥（同站自动点击/翻页，跨域与写操作弹窗确认）",
   "type": "module",
   "main": "lib/index.js",
