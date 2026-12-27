@@ -34,6 +34,49 @@ dsh-page-bridge 插件（本地桥，127.0.0.1:8765）
   └─ confirm    独立小窗：允许一次 / 拒绝
 ```
 
+## token 与连接方式
+
+### token 是每个用户安装时本地随机生成的
+
+- 仓库和 zip 里**没有** token（`data/` 不进仓库、也不进 zip），不存在所有人共用同一个 token
+- 首次启动插件时，`lib/bridge.js` 的 `_loadToken()` 会检查 `<解压目录>\data\token.txt`：
+  - 不存在 → `crypto.randomBytes(18).toString('hex')`，生成 36 位十六进制（144 bit 随机）写进该文件
+  - 已存在且长度 ≥16 → 直接复用
+- 也就是说：**每台机器、每个解压目录一份**（和 GitHub 账号无关）
+- 删掉 `data/` 会重新生成 → 回扩展里重新粘贴；点「检查更新」升级时会跳过 `data/`，token 不会丢
+
+### token 怎么和使用者的 DSH 建立连接
+
+token 不是云服务凭证，而是**本地扩展 ↔ 本地桥的“门禁卡”**。桥由 DSH 插件在自己电脑的进程里起服务：
+
+```
+你的 DSH Desktop（进程内加载 dsh-page-bridge 插件）
+   └─ apply() → new PageBridge({ port: 8765, dataDir: '<解压目录>/data' })
+         └─ 只监听 127.0.0.1:8765   （HTTP + WebSocket）
+                 ▲
+                 │ ws://127.0.0.1:8765/extension?token=<token>
+                 │ 浏览器扩展 DSH Page Bridge（background.js）
+```
+
+完整链路：
+
+1. 装插件后重启 DSH → 插件 `apply()` 启动本地服务，创建 / 读取 `data/token.txt`
+2. 你把 token 贴进扩展弹窗 → 扩展存到 `chrome.storage.local` → 用它连 `ws://127.0.0.1:8765/extension?token=…`
+3. 桥在 WebSocket `upgrade` 阶段校验 query 里的 token（`timingSafeEqual` 常量时间比较）：
+   - 一致 → 101 升级成功，记入在线客户端
+   - 不一致 → 401，连接被拒
+4. HTTP 备用入口用同一个 token（请求头 `x-dsh-token`）：`POST /page/context`、`GET /pages/latest`
+5. 连上之后，DSH 里的工具（`browser_request_info`、`browser_task_*`）调用的是**进程内的桥对象**，桥再把指令经 WebSocket 发给扩展；DSH 和扩展之间不需要暴露任何公网端口
+
+安全边界：
+
+- 服务只绑 `127.0.0.1`，同局域网 / 公网访问不到
+- token 常量时间比较，不写日志
+- 扩展只申请 `127.0.0.1` / `localhost` 的 host 权限，不申请 `<all_urls>`
+- 谁拿到 token 谁就能连上这个本地桥 → 当密码看待，别贴到公开的地方
+
+> 同一台机器开两个 DSH profile 时，端口 8765 只能被一个占用，另一个会在控制台报「端口 8765 已被占用」；给第二个 profile 在 `cordis.patch.yml` 里改 `port`，扩展里的连接地址也跟着改。
+
 ## 目录
 
 ```
