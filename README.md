@@ -63,7 +63,7 @@ dsh-page-bridge/
 
 ## 安装
 
-> 兼容性：已在 **DSH Desktop 2.0.17（`@deepseek-ai/dsh` 0.2.0-rc.2）** 上验证；`peerDependencies` 声明 `@deepseek-ai/dsh >= 0.2.0-rc.2`，需要 Node ≥ 20。插件不 import 任何 `@deepseek-ai/*` 包，只用到 cordis 插件入口（`name / inject / apply`）和 `ctx.tools.register`。
+**适配版本**：`@deepseek-ai/dsh >= 0.2.0-rc.2`（`peerDependencies` 声明），已在 **DSH Desktop 2.0.17 / dsh 0.2.0-rc.2** 上实测；需要 Node ≥ 20。插件不 import 任何 `@deepseek-ai/*` 包，只用到 cordis 插件入口（`name / inject / apply`）和 `ctx.tools.register`。
 
 1. **下载**：到 [Releases](https://github.com/little-ZK/dsh-page-bridge/releases) 下载 zip，解压到任意目录（路径别带空格），例如 `C:\Tools\dsh-page-bridge`。
 2. **装 DSH 插件**：在该目录打开 PowerShell：
