@@ -1,5 +1,7 @@
 # dsh-page-bridge
 
+<img src="extension/icons/icon128.png" width="84" align="right" alt="icon" />
+
 把**你已经登录的浏览器页面**交给 DSH：扩展一键抓取当前页 → DSH 自己打开同站链接、并行读取、翻页、汇总 → 结果回到 DSH 对话里继续聊。
 
 - **人做**：登录、过验证码、点一下扩展图标。

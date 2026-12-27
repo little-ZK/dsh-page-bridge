@@ -38,6 +38,7 @@
     }
 
     header { display: flex; align-items: center; gap: 9px; padding: 11px 12px; }
+    .logo { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 4px 10px rgba(80,160,255,.4)); }
     .dot {
       width: 9px; height: 9px; border-radius: 50%; background: #6b7688; flex: none;
       box-shadow: 0 0 0 3px rgba(255,255,255,.07);
@@ -139,6 +140,7 @@
 </head>
 <body>
   <header class="glass">
+    <img class="logo" src="icons/icon48.png" alt="" />
     <span id="dot" class="dot"></span>
     <div class="brand">DSH Page Bridge
       <small>已登录页面 · 只读采集 · 结果回传 DSH</small>

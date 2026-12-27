@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9af0ff"/>
+      <stop offset="0.55" stop-color="#4fa8ff"/>
+      <stop offset="1" stop-color="#4a63ff"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5fb4ff"/>
+      <stop offset="1" stop-color="#8a5cff"/>
+    </linearGradient>
+  </defs>
+  <!-- 背鳍 -->
+  <path d="M48 40 C56 22 72 22 84 40 C72 35 58 35 48 40 Z" fill="#6fc6ff" opacity="0.92"/>
+  <!-- 尾巴 -->
+  <path d="M100 64 L126 36 C118 49 116 57 116 64 C116 71 118 79 126 92 Z" fill="url(#tail)"/>
+  <!-- 身体 -->
+  <path d="M14 64 C30 44 56 34 80 42 C92 46 100 54 102 64 C100 74 92 82 80 86 C56 94 30 84 14 64 Z" fill="url(#body)"/>
+  <!-- 腹线高光 -->
+  <path d="M24 70 C40 82 64 86 84 80" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+  <!-- 眼睛 -->
+  <circle cx="40" cy="58" r="7" fill="#ffffff"/>
+  <circle cx="41.5" cy="58" r="3.4" fill="#0b1a33"/>
+  <circle cx="42.8" cy="56.6" r="1.1" fill="#ffffff"/>
+  <!-- 嘴 -->
+  <path d="M14 64 C18 66 20 68 22 70" fill="none" stroke="#2f5bd8" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
+</svg>
